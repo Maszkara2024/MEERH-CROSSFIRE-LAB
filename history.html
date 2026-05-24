@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Tactical Operations - Match History</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0e12; color: #e2e8f0; }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+        
+        /* Valorant Style Result Borders */
+        .match-victory {
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.12) 0%, #11141a 40%);
+            border-left: 5px solid #10b981;
+        }
+        .match-defeat {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.12) 0%, #11141a 40%);
+            border-left: 5px solid #ef4444;
+        }
+        
+        /* Smooth accordion chevron rotation */
+        .chevron-rotate {
+            transition: transform 0.2s ease;
+        }
+        .collapsed .chevron-rotate {
+            transform: rotate(-90deg);
+        }
+        .collapsed .team-match-content {
+            display: none;
+        }
+    </style>
+    <script>
+        // Global variables for session checks
+        const isSpectator = localStorage.getItem('spectator_mode') === 'true';
+        function terminateSession() {
+            localStorage.removeItem('spectator_mode');
+            localStorage.removeItem('spectator_callsign');
+            window.location.href = 'login.html';
+        }
+    </script>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="bg-[#161920] border-b border-gray-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-crosshairs cf-text-orange text-2xl"></i>
+                <span class="text-xl font-black tracking-wider text-white">MEERH <span class="cf-text-orange">HQ Terminal</span></span>
+            </div>
+            <nav class="flex flex-wrap items-center gap-2 border-l border-gray-850 pl-6">
+                <a href="index.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Roster</a>
+                <a href="history.html" class="text-xs font-black tracking-widest text-white bg-gray-800 uppercase transition px-3 py-1.5 rounded-lg">Match History</a>
+                <a href="summary.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Analytics</a>
+                <a href="experimental.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Experimental Strats</a>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="user-display" class="text-sm font-bold text-gray-400 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">Call Sign: Loading...</span>
+            <button id="logout-btn" class="text-xs font-bold text-gray-400 hover:text-white uppercase tracking-wider bg-red-500/10 hover:bg-red-500/20 px-3 py-2 rounded-xl border border-red-500/20 transition">
+                <i class="fa-solid fa-power-off mr-1.5 cf-text-orange"></i> Disconnect
+            </button>
+        </div>
+    </header>
+
+    <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        <div class="bg-gradient-to-r from-emerald-950/20 via-[#161920] to-[#161920] border border-gray-800 rounded-2xl p-5 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0 shadow-xl">
+            <div class="flex items-center space-x-4">
+                <div class="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center text-emerald-400 text-xl">
+                    <i class="fa-solid fa-vault"></i>
+                </div>
+                <div>
+                    <span class="text-[9px] font-black text-emerald-400 uppercase tracking-widest block">OPERATIONAL TREASURY BALANCE (PHP)</span>
+                    <h2 class="text-lg font-black text-white tracking-tight uppercase">Squad Financial Budget</h2>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <div class="bg-gray-950/80 px-6 py-2.5 border border-gray-800 rounded-xl text-center min-w-[160px]">
+                    <span class="text-[9px] font-bold text-gray-500 uppercase block tracking-wider mb-0.5">Available Funds</span>
+                    <span id="total-budget-display" class="text-xl font-mono font-black text-emerald-400">₱0.00</span>
+                </div>
+                <button id="treasury-adjust-btn" onclick="modifyManualTreasuryAdjust()" class="bg-gray-900 border border-gray-800 hover:border-emerald-500/40 text-gray-400 hover:text-emerald-400 p-3 rounded-xl transition" title="Manually Adjust Team Funds">
+                    <i class="fa-solid fa-pen-to-square text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 flex-grow">
+        
+        <div id="form-sidebar-container" class="space-y-6 lg:col-span-1">
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-file-invoice cf-text-orange"></i>
+                    <span>Log Combat Operation</span>
+                </h3>
+                <form id="match-form" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Squad Designation (Team Name)</label>
+                        <input type="text" id="match-teamname" placeholder="e.g. Clan Delta" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Enemy Team Designation</label>
+                        <input type="text" id="match-enemyteam" placeholder="e.g. Rival Esports Alpha" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Map Deployment</label>
+                            <select id="match-map" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                                <option value="Compound">Compound</option>
+                                <option value="Black Widow">Black Widow</option>
+                                <option value="Sub Base">Sub Base</option>
+                                <option value="Port">Port</option>
+                                <option value="Ankara">Ankara</option>
+                                <option value="Eagle Eye">Eagle Eye</option>
+                                <option value="Mexico">Mexico</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Operation Outcome</label>
+                            <select id="match-outcome" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                                <option value="VICTORY">VICTORY</option>
+                                <option value="DEFEAT">DEFEAT</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 border-t border-gray-800/60 pt-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Our Score</label>
+                            <input type="number" id="score-us" min="0" max="20" placeholder="Our Rounds" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Enemy Score</label>
+                            <input type="number" id="score-them" min="0" max="20" placeholder="Them Rounds" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-800/60 pt-3">
+                        <label class="block text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1 flex justify-between">
+                            <span>Match Payout / Stake (PHP)</span>
+                            <span class="text-gray-600 lowercase italic">Enter 0 if free scrim</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-2.5 text-gray-500 font-bold text-sm">₱</span>
+                            <input type="number" id="match-payout" min="0" step="0.01" placeholder="0.00" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 pl-8 pr-4 text-white text-sm font-mono focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-gray-800/60 pt-3 space-y-3">
+                        <div>
+                            <label class="block text-[10px] font-bold text-yellow-400 uppercase tracking-wider mb-1"><i class="fa-solid fa-crown mr-1"></i>Match MVP Call Sign</label>
+                            <input type="text" id="match-mvp" placeholder="MVP Player Name" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-yellow-400">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">MVP Kills</label>
+                                <input type="number" id="perf-k" min="0" placeholder="K" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">MVP Deaths</label>
+                                <input type="number" id="perf-d" min="0" placeholder="D" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">MVP Assists</label>
+                                <input type="number" id="perf-a" min="0" placeholder="A" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full cf-bg-orange hover:bg-red-600 text-white font-bold text-xs uppercase tracking-widest py-2.5 rounded-xl transition shadow-lg shadow-red-500/10">
+                        File Match Report
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="ledger-main-container" class="lg:col-span-2 space-y-4">
+            <h2 class="text-lg font-black text-white uppercase tracking-tight flex items-center space-x-2">
+                <i class="fa-solid fa-folder-open text-gray-500"></i>
+                <span>Squad Operational Ledger</span>
+            </h2>
+            
+            <div id="history-stream-container" class="space-y-4">
+                <div class="text-sm text-gray-500 animate-pulse">Retrieving and sorting team tactical timelines...</div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Tactical Dashboard. System Secure.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, where, orderBy, deleteDoc, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+            authDomain: "cf-team-data-management.firebaseapp.com",
+            projectId: "cf-team-data-management",
+            storageBucket: "cf-team-data-management.firebasestorage.app",
+            messagingSenderId: "225583546380",
+            appId: "1:225583546380:web:bf3d02f418415914106e29"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let isInitialAuthCheck = true;
+        let manualAdjustmentOffset = 0; 
+
+        let collapsedStateCache = {};
+
+        onAuthStateChanged(auth, (user) => {
+            if (isSpectator) {
+                // Style and change name for spectator
+                const displayEl = document.getElementById('user-display');
+                displayEl.innerText = "Call Sign: SPECTATOR (Guest)";
+                displayEl.className = "text-sm font-bold text-amber-400 bg-amber-950/20 px-3 py-1.5 rounded-lg border border-amber-500/30";
+                
+                // Hide write tools
+                if (document.getElementById('form-sidebar-container')) {
+                    document.getElementById('form-sidebar-container').classList.add('hidden');
+                    document.getElementById('ledger-main-container').className = "lg:col-span-3 space-y-4";
+                }
+                if (document.getElementById('treasury-adjust-btn')) {
+                    document.getElementById('treasury-adjust-btn').classList.add('hidden');
+                }
+                
+                // Run feed initialization without filtering user uid
+                initTreasuryOffsetSync();
+            } else {
+                if (!user) {
+                    if (!isInitialAuthCheck) {
+                        window.location.href = 'login.html';
+                    } else {
+                        setTimeout(() => {
+                            if (!auth.currentUser && !isSpectator) window.location.href = 'login.html';
+                        }, 1000);
+                    }
+                } else {
+                    currentUser = user;
+                    document.getElementById('user-display').innerText = `Call Sign: ${user.displayName || user.email}`;
+                    initTreasuryOffsetSync();
+                }
+            }
+            isInitialAuthCheck = false;
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if (isSpectator) {
+                terminateSession();
+            } else {
+                signOut(auth).then(() => { window.location.href = 'login.html'; });
+            }
+        });
+
+        // Handle Add Match Report Form
+        const matchForm = document.getElementById('match-form');
+        matchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSpectator) return;
+            
+            const matchData = {
+                teamName: document.getElementById('match-teamname').value.trim(),
+                enemyTeam: document.getElementById('match-enemyteam').value.trim(),
+                map: document.getElementById('match-map').value,
+                outcome: document.getElementById('match-outcome').value,
+                scoreUs: Number(document.getElementById('score-us').value),
+                scoreThem: Number(document.getElementById('score-them').value),
+                payout: Number(document.getElementById('match-payout').value || 0),
+                mvp: document.getElementById('match-mvp').value.trim(),
+                kills: Number(document.getElementById('perf-k').value),
+                deaths: Number(document.getElementById('perf-d').value),
+                assists: Number(document.getElementById('perf-a').value),
+                createdBy: currentUser ? currentUser.uid : "spectator",
+                timestamp: Date.now()
+            };
+
+            try {
+                await addDoc(collection(db, "matches"), matchData);
+                matchForm.reset();
+            } catch (err) { alert(`Transmission Error: ${err.message}`); }
+        });
+
+        window.purgeMatchRecord = async function(matchId) {
+            if (isSpectator) {
+                alert("Action Denied: Spectators cannot purge logs.");
+                return;
+            }
+            if(confirm("Permanently erase this deployment report from history? This will adjust your active team budget balances.")) {
+                await deleteDoc(doc(db, "matches", matchId));
+            }
+        };
+
+        // Manual Treasury Overwrite Modifier Control
+        window.modifyManualTreasuryAdjust = async function() {
+            if (isSpectator) return;
+            const userInput = prompt("Enter a new modification value to adjust your budget (e.g., 500 to add funds, -200 to subtract expense outlays, or 0 to clear manual adjustments):", manualAdjustmentOffset);
+            if (userInput !== null) {
+                const parsedVal = parseFloat(userInput);
+                if (isNaN(parsedVal)) {
+                    alert("Invalid numeric context submitted.");
+                    return;
+                }
+                try {
+                    await setDoc(doc(db, "user_treasury", currentUser.uid), {
+                        offset: parsedVal
+                    });
+                } catch(e) { alert(`Failed updating treasury registry: ${e.message}`); }
+            }
+        };
+
+        window.toggleTeamAccordion = function(headerElement) {
+            const wrapper = headerElement.parentElement;
+            const teamKey = headerElement.getAttribute('data-team-key');
+            
+            wrapper.classList.toggle('collapsed');
+            collapsedStateCache[teamKey] = wrapper.classList.contains('collapsed');
+        };
+
+        // Realtime configuration tracking for manual adjustment allocations
+        function initTreasuryOffsetSync() {
+            if (isSpectator || !currentUser) {
+                manualAdjustmentOffset = 0; // Default zero layout baseline for guest spectator view
+                initRealtimeMatchSync();
+            } else {
+                onSnapshot(doc(db, "user_treasury", currentUser.uid), (docSnap) => {
+                    if(docSnap.exists()) {
+                        manualAdjustmentOffset = Number(docSnap.data().offset || 0);
+                    } else {
+                        manualAdjustmentOffset = 0;
+                    }
+                    initRealtimeMatchSync();
+                });
+            }
+        }
+
+        function initRealtimeMatchSync() {
+            // Adjust Firestore query filter if spectator mode is active
+            const matchesQuery = isSpectator 
+                ? query(collection(db, "matches"), orderBy("timestamp", "desc"))
+                : query(collection(db, "matches"), where("createdBy", "==", currentUser.uid), orderBy("timestamp", "desc"));
+
+            onSnapshot(matchesQuery, (snapshot) => {
+                const streamContainer = document.getElementById('history-stream-container');
+                const budgetDisplay = document.getElementById('total-budget-display');
+                
+                let totalRunningBudget = manualAdjustmentOffset; 
+
+                if(snapshot.empty) {
+                    streamContainer.innerHTML = `<div class="bg-[#161920] border border-dashed border-gray-800 text-center p-8 rounded-2xl text-gray-500 text-sm">No combat logs submitted yet. Complete a match and log it on the left panel.</div>`;
+                    renderCalculatedBudgetDisplay(totalRunningBudget, budgetDisplay);
+                    return;
+                }
+
+                const groupedMatches = {};
+
+                snapshot.forEach((mDoc) => {
+                    const matchData = mDoc.data();
+                    matchData.id = mDoc.id; 
+                    
+                    const rawTeamName = matchData.teamName || "Unassigned Operations";
+                    const groupKey = rawTeamName.toUpperCase();
+
+                    const matchPayout = Number(matchData.payout || 0);
+                    if (matchData.outcome === "VICTORY") {
+                        totalRunningBudget += matchPayout;
+                    } else if (matchData.outcome === "DEFEAT") {
+                        totalRunningBudget -= matchPayout;
+                    }
+
+                    if (!groupedMatches[groupKey]) {
+                        groupedMatches[groupKey] = {
+                            displayTitle: rawTeamName,
+                            matches: []
+                        };
+                    }
+                    groupedMatches[groupKey].matches.push(matchData);
+                });
+
+                renderCalculatedBudgetDisplay(totalRunningBudget, budgetDisplay);
+
+                streamContainer.innerHTML = '';
+
+                Object.keys(groupedMatches).forEach((teamKey) => {
+                    const group = groupedMatches[teamKey];
+                    const isCollapsed = collapsedStateCache[teamKey] === true;
+
+                    const teamWrapper = document.createElement('div');
+                    teamWrapper.className = `bg-[#11141a]/60 border border-gray-800 rounded-2xl overflow-hidden transition-all duration-200 ${isCollapsed ? 'collapsed' : ''}`;
+                    
+                    const headerBar = document.createElement('div');
+                    headerBar.className = "bg-[#161920] px-5 py-3.5 flex justify-between items-center cursor-pointer border-b border-gray-800 select-none hover:bg-[#1b1f28] transition";
+                    headerBar.setAttribute('data-team-key', teamKey);
+                    headerBar.setAttribute('onclick', 'toggleTeamAccordion(this)');
+                    headerBar.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <i class="fa-solid fa-users text-gray-500 text-xs"></i>
+                            <span class="text-sm font-black text-white tracking-wider uppercase">${group.displayTitle}</span>
+                            <span class="text-[10px] font-bold bg-gray-900 border border-gray-800 text-gray-400 px-2 py-0.5 rounded-md">${group.matches.length} Logs</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-gray-500 text-xs chevron-rotate"></i>
+                    `;
+                    
+                    const matchContentContainer = document.createElement('div');
+                    matchContentContainer.className = "team-match-content p-4 space-y-3";
+
+                    group.matches.forEach((match) => {
+                        const isWin = match.outcome === "VICTORY";
+                        const statusClass = isWin ? "match-victory" : "match-defeat";
+                        const textClass = isWin ? "text-emerald-400" : "text-red-400";
+                        const kdr = match.deaths > 0 ? (match.kills / match.deaths).toFixed(2) : match.kills;
+                        const matchPayout = Number(match.payout || 0);
+                        
+                        // Safe processing context for previous legacy rows without an adversary designation entry
+                        const enemyTeamName = match.enemyTeam || "Unknown Adversary";
+
+                        const row = document.createElement('div');
+                        row.className = `${statusClass} border border-gray-800/60 bg-[#0f1115] rounded-xl p-4 flex flex-col md:flex-row justify-between items-center space-y-3 md:space-y-0 text-sm transition hover:border-gray-700`;
+                        
+                        row.innerHTML = `
+                            <div class="flex items-center space-x-6 w-full md:w-auto">
+                                <div class="w-20 text-center md:text-left shrink-0">
+                                    <span class="text-xs font-black tracking-wider uppercase ${textClass} block">${match.outcome}</span>
+                                    <span class="text-[10px] text-gray-500 font-medium">${new Date(match.timestamp).toLocaleDateString()}</span>
+                                </div>
+                                <div class="w-48">
+                                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-widest block">TACTICAL MATCHUP</span>
+                                    <span class="text-xs font-bold text-gray-300 uppercase">${group.displayTitle}</span> 
+                                    <span class="text-[10px] lowercase text-gray-500 italic">vs</span> 
+                                    <span class="text-xs font-black cf-text-orange uppercase">${enemyTeamName}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest block">MAP LOCATION</span>
+                                    <span class="text-sm font-bold text-gray-200">${match.map}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col items-center justify-center bg-gray-950/40 border border-gray-900 px-4 py-1.5 rounded-xl min-w-[110px]">
+                                <span class="text-[8px] font-bold text-gray-500 uppercase tracking-wider block">Financials</span>
+                                <span class="text-xs font-mono font-black ${matchPayout > 0 ? (isWin ? 'text-emerald-400' : 'text-red-400') : 'text-gray-600'}">
+                                    ${matchPayout > 0 ? (isWin ? '+₱' : '-₱') : '₱'}${matchPayout.toFixed(2)}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center space-x-2 bg-gray-950/60 px-4 py-1.5 rounded-xl border border-gray-900/80 font-mono font-black text-base">
+                                <span class="${isWin ? 'text-emerald-400' : 'text-gray-400'}">${match.scoreUs}</span>
+                                <span class="text-gray-700 text-xs font-normal">:</span>
+                                <span class="${!isWin ? 'text-red-400' : 'text-gray-400'}">${match.scoreThem}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between md:justify-end space-x-8 w-full md:w-auto">
+                                <div class="text-center md:text-right">
+                                    <span class="text-[10px] font-bold text-yellow-400 uppercase tracking-widest block"><i class="fa-solid fa-crown text-[9px] mr-1"></i>MATCH MVP</span>
+                                    <span class="text-xs font-black text-white uppercase tracking-wide block">${match.mvp || 'N/A'}</span>
+                                    <span class="font-mono text-[11px] text-gray-400">
+                                        ${match.kills} <span class="text-gray-600 text-[10px]">/</span> ${match.deaths} <span class="text-gray-600 text-[10px]">/</span> ${match.assists} 
+                                        <span class="text-gray-500 ml-1">(${kdr} KDR)</span>
+                                    </span>
+                                </div>
+                                ${!isSpectator ? `
+                                <button onclick="purgeMatchRecord('${match.id}')" class="text-gray-700 hover:text-red-400 transition p-1 text-xs">
+                                    <i class="fa-regular fa-trash-can"></i>
+                                </button>
+                                ` : ''}
+                            </div>
+                        `;
+                        matchContentContainer.appendChild(row);
+                    });
+
+                    teamWrapper.appendChild(headerBar);
+                    teamWrapper.appendChild(matchContentContainer);
+                    streamContainer.appendChild(teamWrapper);
+                });
+            });
+        }
+
+        function renderCalculatedBudgetDisplay(balance, element) {
+            if (balance >= 0) {
+                element.innerText = `₱${balance.toFixed(2)}`;
+                element.className = "text-xl font-mono font-black text-emerald-400";
+            } else {
+                element.innerText = `-₱${Math.abs(balance).toFixed(2)}`;
+                element.className = "text-xl font-mono font-black text-red-400";
+            }
+        }
+    </script>
+</body>
+</html>

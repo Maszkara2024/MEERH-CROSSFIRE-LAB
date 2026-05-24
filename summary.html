@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Tactical Operations - Analytics Summary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0e12; color: #e2e8f0; }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+        
+        .leaderboard-row:nth-child(1) .rank-badge { background-color: #d4af37; color: #0d0e12; } /* Gold */
+        .leaderboard-row:nth-child(2) .rank-badge { background-color: #c0c0c0; color: #0d0e12; } /* Silver */
+        .leaderboard-row:nth-child(3) .rank-badge { background-color: #cd7f32; color: #0d0e12; } /* Bronze */
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="bg-[#161920] border-b border-gray-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-chart-line cf-text-orange text-2xl"></i>
+                <span class="text-xl font-black tracking-wider text-white">MEERH <span class="cf-text-orange">HQ Intelligence</span></span>
+            </div>
+            <nav class="flex flex-wrap items-center gap-2 border-l border-gray-850 pl-6">
+                <a href="index.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Roster</a>
+                <a href="history.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Match History</a>
+                <a href="summary.html" id="nav-analytics" class="text-xs font-black tracking-widest text-white bg-gray-800 uppercase transition px-3 py-1.5 rounded-lg">Analytics</a>
+                <a href="experimental.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Experimental Strats</a>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="user-display" class="text-sm font-bold text-gray-400 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">Call Sign: Loading...</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8 flex-grow">
+        
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">All-Time High Kills Leader</span>
+                    <h4 id="top-killer-name" class="text-lg font-black text-white uppercase mt-1">Calculating...</h4>
+                    <p id="top-killer-value" class="text-xs text-gray-400 font-mono mt-0.5">-- total kills</p>
+                </div>
+                <div class="w-12 h-12 bg-red-500/10 rounded-xl border border-red-500/20 flex items-center justify-center text-[#ff4655] text-xl">
+                    <i class="fa-solid fa-skull-crossbones"></i>
+                </div>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Most Active Operator</span>
+                    <h4 id="top-active-name" class="text-lg font-black text-white uppercase mt-1">Calculating...</h4>
+                    <p id="top-active-value" class="text-xs text-gray-400 font-mono mt-0.5">-- active days</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-500/10 rounded-xl border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">All-Time Sniper Peak</span>
+                    <h4 id="top-sniper-name" class="text-lg font-black text-white uppercase mt-1">Calculating...</h4>
+                    <p id="top-sniper-value" class="text-xs text-gray-400 font-mono mt-0.5">-- record ffa kills</p>
+                </div>
+                <div class="w-12 h-12 bg-amber-500/10 rounded-xl border border-amber-500/20 flex items-center justify-center text-amber-400 text-xl">
+                    <i class="fa-solid fa-crosshairs"></i>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center space-x-2">
+                    <i class="fa-solid fa-trophy text-yellow-500"></i>
+                    <span>Combat Activity & Quota Standings</span>
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-800 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                                <th class="py-3 px-2 text-center w-12">Rank</th>
+                                <th class="py-3 px-3">Operator</th>
+                                <th class="py-3 px-3">Squad Net</th>
+                                <th class="py-3 px-3 text-center">Active Days</th>
+                                <th class="py-3 px-3 text-right">Total Kills (All-Time)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activity-leaderboard-body" class="divide-y divide-gray-800/60 text-sm">
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-gray-500 animate-pulse">Querying combat archives...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl space-y-4">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center space-x-2">
+                    <i class="fa-solid fa-fire cf-text-orange"></i>
+                    <span>FFA Record High Standings</span>
+                </h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-800 text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                                <th class="py-3 px-2 text-center w-12">Rank</th>
+                                <th class="py-3 px-3">Operator</th>
+                                <th class="py-3 px-3 text-center bg-gray-900/40">Sniper High</th>
+                                <th class="py-3 px-3 text-center">Rifle High</th>
+                                <th class="py-3 px-3 text-right">Combined Peak</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ffa-leaderboard-body" class="divide-y divide-gray-800/60 text-sm">
+                            <tr>
+                                <td colspan="5" class="py-8 text-center text-gray-500 animate-pulse">Mapping high score arrays...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Tactical Dashboard. System Secure.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, getDocs, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+            authDomain: "cf-team-data-management.firebaseapp.com",
+            projectId: "cf-team-data-management",
+            storageBucket: "cf-team-data-management.firebasestorage.app",
+            messagingSenderId: "225583546380",
+            appId: "1:225583546380:web:bf3d02f418415914106e29"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Fallback flag tracker for query structure choice
+        let hasInitializedStream = false;
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                // DO NOT redirect to login.html anymore. Allow public streaming visualization mode.
+                document.getElementById('user-display').innerText = "Mode: Guest Broadcast";
+                if (!hasInitializedStream) {
+                    hasInitializedStream = true;
+                    compileLiveGlobalLeaderboards(null);
+                }
+            } else {
+                document.getElementById('user-display').innerText = `Call Sign: ${user.displayName || user.email}`;
+                if (!hasInitializedStream) {
+                    hasInitializedStream = true;
+                    compileLiveGlobalLeaderboards(user.uid);
+                }
+            }
+        });
+
+        function compileLiveGlobalLeaderboards(userId) {
+            // If logged in user exists, narrow it down to their created teams. If null, grab everything.
+            const teamsQuery = userId 
+                ? query(collection(db, "teams"), where("createdBy", "==", userId))
+                : query(collection(db, "teams"));
+            
+            onSnapshot(teamsQuery, async (teamsSnapshot) => {
+                let allOperatorsList = [];
+
+                for (const teamDoc of teamsSnapshot.docs) {
+                    const teamData = teamDoc.data();
+                    const teamId = teamDoc.id;
+
+                    try {
+                        const membersSnapshot = await getDocs(collection(db, "teams", teamId, "members"));
+                        
+                        membersSnapshot.forEach((memberDoc) => {
+                            const mData = memberDoc.data();
+                            const history = mData.quotaHistory || {};
+
+                            let accumulatedTotalKills = 0;
+                            let validActiveDaysCount = 0;
+
+                            Object.values(history).forEach(dayRecord => {
+                                if (dayRecord && dayRecord.kills > 0) {
+                                    accumulatedTotalKills += (dayRecord.kills || 0);
+                                    validActiveDaysCount++;
+                                }
+                            });
+
+                            allOperatorsList.push({
+                                ign: mData.ign,
+                                squadName: teamData.name,
+                                activeDays: validActiveDaysCount,
+                                totalKills: accumulatedTotalKills,
+                                sniperRecord: mData.ffaSniperKills || 0,
+                                rifleRecord: mData.ffaRifleKills || 0,
+                                combinedFfaScore: (mData.ffaSniperKills || 0) + (mData.ffaRifleKills || 0)
+                            });
+                        });
+                    } catch (err) {
+                        console.error(`Subcollection tracking block configuration warning: ${err.message}`);
+                    }
+                }
+
+                if (allOperatorsList.length === 0) {
+                    displayEmptyStates();
+                    return;
+                }
+
+                renderAnalyticsDashboard(allOperatorsList);
+            });
+        }
+
+        function renderAnalyticsDashboard(operators) {
+            const topKiller = [...operators].sort((a, b) => b.totalKills - a.totalKills)[0];
+            const topActive = [...operators].sort((a, b) => b.activeDays - a.activeDays)[0];
+            const topSniper = [...operators].sort((a, b) => b.sniperRecord - a.sniperRecord)[0];
+
+            document.getElementById('top-killer-name').innerText = topKiller ? topKiller.ign : 'N/A';
+            document.getElementById('top-killer-value').innerText = topKiller ? `${topKiller.totalKills.toLocaleString()} cumulative kills` : '0 cumulative kills';
+
+            document.getElementById('top-active-name').innerText = topActive ? topActive.ign : 'N/A';
+            document.getElementById('top-active-value').innerText = topActive ? `${topActive.activeDays} days verified active` : '0 days verified active';
+
+            document.getElementById('top-sniper-name').innerText = topSniper ? topSniper.ign : 'N/A';
+            document.getElementById('top-sniper-value').innerText = topSniper ? `${topSniper.sniperRecord} sniper ffa record` : '0 sniper ffa record';
+
+            // --- TABLE 1: CONGRUENCE & ACTIVITY LEADERBOARD ---
+            const sortedByActivity = [...operators].sort((a, b) => b.totalKills - a.totalKills || b.activeDays - a.activeDays);
+            const activityBody = document.getElementById('activity-leaderboard-body');
+            activityBody.innerHTML = '';
+            
+            sortedByActivity.forEach((op, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "leaderboard-row hover:bg-gray-900/20 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-2 text-center"><span class="rank-badge text-xs font-mono font-black px-2 py-0.5 rounded-md bg-gray-800 text-gray-400">${index + 1}</span></td>
+                    <td class="py-3 px-3 font-black text-white uppercase">${op.ign}</td>
+                    <td class="py-3 px-3 text-xs font-semibold text-gray-400 uppercase tracking-wider"><i class="fa-solid fa-users text-gray-600 mr-1.5"></i>${op.squadName}</td>
+                    <td class="py-3 px-3 text-center font-mono font-bold text-emerald-400">${op.activeDays}d</td>
+                    <td class="py-3 px-3 text-right font-mono font-black cf-text-orange">${op.totalKills.toLocaleString()}</td>
+                `;
+                activityBody.appendChild(tr);
+            });
+
+            // --- TABLE 2: FFA ELITE SCORES LEADERBOARD ---
+            const sortedByFfa = [...operators].sort((a, b) => b.combinedFfaScore - a.combinedFfaScore);
+            const ffaBody = document.getElementById('ffa-leaderboard-body');
+            ffaBody.innerHTML = '';
+
+            sortedByFfa.forEach((op, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "leaderboard-row hover:bg-gray-900/20 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-2 text-center"><span class="rank-badge text-xs font-mono font-black px-2 py-0.5 rounded-md bg-gray-800 text-gray-400">${index + 1}</span></td>
+                    <td class="py-3 px-3 font-black text-white uppercase">${op.ign}</td>
+                    <td class="py-3 px-3 text-center font-mono font-bold text-amber-400 bg-gray-900/20">${op.sniperRecord}</td>
+                    <td class="py-3 px-3 text-center font-mono font-bold text-yellow-500">${op.rifleRecord}</td>
+                    <td class="py-3 px-3 text-right font-mono font-black text-white">${op.combinedFfaScore}</td>
+                `;
+                ffaBody.appendChild(tr);
+            });
+        }
+
+        function displayEmptyStates() {
+            const fallbackMsg = `<tr><td colspan="5" class="py-6 text-center text-gray-500 italic text-xs">No active operations metrics available to plot yet.</td></tr>`;
+            document.getElementById('activity-leaderboard-body').innerHTML = fallbackMsg;
+            document.getElementById('ffa-leaderboard-body').innerHTML = fallbackMsg;
+            document.getElementById('top-killer-name').innerText = "NONE DEPLOYED";
+            document.getElementById('top-active-name').innerText = "NONE DEPLOYED";
+            document.getElementById('top-sniper-name').innerText = "NONE DEPLOYED";
+        }
+    </script>
+</body>
+</html>

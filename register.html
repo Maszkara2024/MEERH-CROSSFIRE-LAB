@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Squad - Enlist</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0e12; color: #e2e8f0; }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="p-6 flex justify-center items-center">
+        <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-crosshairs cf-text-orange text-3xl animate-pulse"></i>
+            <span class="text-2xl font-black tracking-wider text-white">CROSSFIRE <span class="cf-text-orange">SQUAD</span></span>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center px-4 py-8">
+        <div class="w-full max-w-md bg-[#161920] rounded-2xl border border-gray-800 p-8 shadow-2xl relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 cf-bg-orange"></div>
+
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-black tracking-tight text-white uppercase">Squad Enlistment</h2>
+                <p class="text-sm text-gray-400 mt-1">Register your profile data to start monitoring metrics</p>
+            </div>
+
+            <div id="error-banner" class="hidden mb-6 p-4 bg-red-900/20 border border-red-500/30 rounded-xl flex items-start space-x-3 text-sm text-red-400">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-base"></i>
+                <span id="error-message">Registration failed.</span>
+            </div>
+
+            <div id="success-banner" class="hidden mb-6 p-4 bg-emerald-950/40 border border-emerald-500/30 rounded-xl flex items-start space-x-3 text-sm text-emerald-400">
+                <i class="fa-solid fa-circle-check mt-0.5 text-base"></i>
+                <span>ENLISTMENT SUCCESSFUL! Redirecting to login terminal...</span>
+            </div>
+
+            <form id="register-form" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">In-Game Name (IGN)</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-gun text-sm"></i>
+                        </span>
+                        <input type="text" id="ign" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="e.g., Strike_Viper">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Secure Email Address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-envelope text-sm"></i>
+                        </span>
+                        <input type="type" id="email" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="yourname@domain.com">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Create Access Key</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input type="password" id="password" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Repeat Access Key</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-shield-halved text-sm"></i>
+                        </span>
+                        <input type="password" id="confirm-password" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div class="flex items-start pt-2">
+                    <input id="terms" type="checkbox" required class="mt-0.5 w-4 h-4 rounded bg-gray-900 text-red-500 accent-[#ff4655]">
+                    <label for="terms" class="ml-2 text-xs font-medium text-gray-400 select-none">
+                        I confirm that my profile data is accurate and agree to log tracking.
+                    </label>
+                </div>
+
+                <button type="submit" id="submit-btn" class="w-full cf-bg-orange hover:bg-red-600 text-white font-black uppercase tracking-widest py-3.5 px-4 rounded-xl text-sm flex items-center justify-center space-x-2">
+                    <span id="submit-text">Submit Enlistment Form</span>
+                    <i class="fa-solid fa-user-plus text-xs" id="submit-icon"></i>
+                </button>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-gray-900/60 text-center">
+                <p class="text-xs text-gray-500">Already registered? <a href="login.html" class="cf-text-orange font-bold ml-1">Log In &rarr;</a></p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Team Dashboard.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+        // Paste your configuration block here
+        const firebaseConfig = {
+        apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+        authDomain: "cf-team-data-management.firebaseapp.com",
+        projectId: "cf-team-data-management",
+        storageBucket: "cf-team-data-management.firebasestorage.app",
+        messagingSenderId: "225583546380",
+        appId: "1:225583546380:web:bf3d02f418415914106e29"
+    };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const registerForm = document.getElementById('register-form');
+        const errorBanner = document.getElementById('error-banner');
+        const errorMessage = document.getElementById('error-message');
+        const successBanner = document.getElementById('success-banner');
+        const submitBtn = document.getElementById('submit-btn');
+        const submitText = document.getElementById('submit-text');
+        const submitIcon = document.getElementById('submit-icon');
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBanner.classList.add('hidden');
+            successBanner.classList.add('hidden');
+
+            const ign = document.getElementById('ign').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (password !== confirmPassword) {
+                errorBanner.classList.remove('hidden');
+                errorMessage.innerText = "REGISTRATION ERROR: Access Keys do not match.";
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitText.innerText = "ENLISTING...";
+            submitIcon.className = "fa-solid fa-circle-notch animate-spin text-xs";
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                await updateProfile(userCredential.user, { displayName: ign });
+                successBanner.classList.remove('hidden');
+                setTimeout(() => { window.location.href = 'login.html'; }, 2000);
+            } catch (error) {
+                submitBtn.disabled = false;
+                submitText.innerText = "Submit Enlistment Form";
+                submitIcon.className = "fa-solid fa-user-plus text-xs";
+                errorBanner.classList.remove('hidden');
+                errorMessage.innerText = `ERROR: ${error.message}`;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Tactical Operations - Experimental Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0e12; color: #e2e8f0; }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="bg-[#161920] border-b border-gray-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-flask-vial cf-text-orange text-2xl animate-pulse"></i>
+                <span class="text-xl font-black tracking-wider text-white">MEERH CROSSFIRE <span class="cf-text-orange"> LABS</span></span>
+            </div>
+            <nav class="flex flex-wrap items-center gap-2 border-l border-gray-850 pl-6">
+                <a href="index.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Roster</a>
+                <a href="history.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Match History</a>
+                <a href="summary.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Analytics</a>
+                <a href="experimental.html" class="text-xs font-black tracking-widest text-[#ff4655] uppercase bg-[#ff4655]/10 px-3 py-1.5 rounded-lg border border-[#ff4655]/20">Experimental Strats</a>
+            </nav>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="user-display" class="text-sm font-bold text-gray-400 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">Call Sign: Loading...</span>
+            <button id="logout-btn" onclick="terminateSession()" class="hidden text-xs font-black uppercase tracking-widest bg-red-950/20 border border-red-500/30 hover:bg-red-600 text-red-400 hover:text-white px-3 py-1.5 rounded-lg transition">
+                <i class="fa-solid fa-right-from-bracket mr-1"></i>Disconnect
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6 flex-grow">
+        
+        <section id="meta-summary-banner" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-5 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Global Sandbox Winrate</span>
+                    <h4 id="meta-winrate" class="text-2xl font-black text-white font-mono mt-1">0%</h4>
+                    <p id="meta-totals" class="text-xs text-gray-400 mt-0.5">0 Wins / 0 Matches</p>
+                </div>
+                <div class="w-11 h-11 bg-emerald-500/10 rounded-xl border border-emerald-500/20 flex items-center justify-center text-emerald-400 text-lg">
+                    <i class="fa-solid fa-percent"></i>
+                </div>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-5 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Highest Winrate Map</span>
+                    <h4 id="meta-top-map" class="text-xl font-black text-white uppercase tracking-wide mt-1 truncate max-w-[180px]">None</h4>
+                    <p id="meta-top-map-stats" class="text-xs text-gray-400 mt-0.5">No deployment data</p>
+                </div>
+                <div class="w-11 h-11 bg-indigo-500/10 rounded-xl border border-indigo-500/20 flex items-center justify-center text-indigo-400 text-lg">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                </div>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-5 flex items-center justify-between shadow-xl">
+                <div>
+                    <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Most Tested Protocol</span>
+                    <h4 id="meta-top-strat" class="text-xl font-black text-white uppercase tracking-wide mt-1 truncate max-w-[180px]">None</h4>
+                    <p id="meta-top-strat-stats" class="text-xs text-gray-400 mt-0.5">0 trials executed</p>
+                </div>
+                <div class="w-11 h-11 bg-amber-500/10 rounded-xl border border-amber-500/20 flex items-center justify-center text-amber-400 text-lg">
+                    <i class="fa-solid fa-chess-knight"></i>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+            <section id="forge-panel" class="lg:col-span-1 bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl space-y-6">
+                <div>
+                    <h2 class="text-sm font-black text-white uppercase tracking-wider flex items-center space-x-2">
+                        <i class="fa-solid fa-folder-plus cf-text-orange"></i>
+                        <span>Forge Tactical Project</span>
+                    </h2>
+                    <p class="text-xs text-gray-500 mt-1">Draft alternative execution plans, upload documentation, and run deployment logs.</p>
+                </div>
+
+                <form id="strat-form" class="space-y-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Strategy Protocol Title</label>
+                        <input type="text" id="strat-title" required placeholder="e.g., A-Site Split-Smoke Split" 
+                            class="w-full bg-[#0d0e12] border border-gray-800 rounded-xl px-4 py-2.5 text-sm font-semibold text-white focus:outline-none focus:border-[#ff4655] transition">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Map Target</label>
+                            <select id="strat-map" class="w-full bg-[#0d0e12] border border-gray-800 rounded-xl px-3 py-2.5 text-sm font-bold text-gray-300 focus:outline-none focus:border-[#ff4655] transition">
+                                <option value="Crossfire">Crossfire</option>
+                                <option value="Black Widow">Black Widow</option>
+                                <option value="Ankara">Ankara</option>
+                                <option value="Sub Base">Sub Base</option>
+                                <option value="Port">Port</option>
+                                <option value="Eagle Eye">Eagle Eye</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">PDF Strat Document</label>
+                            <label class="w-full flex flex-col items-center justify-center bg-[#0d0e12] border border-dashed border-gray-800 hover:border-[#ff4655]/50 transition rounded-xl py-2 cursor-pointer text-xs font-bold text-gray-400">
+                                <i class="fa-solid fa-file-pdf mb-0.5 text-gray-600" id="pdf-icon"></i>
+                                <span id="pdf-label">Select File</span>
+                                <input type="file" id="strat-pdf" accept=".pdf" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Total Wins</label>
+                            <input type="number" id="strat-wins" min="0" value="0" required
+                                class="w-full bg-[#0d0e12] border border-gray-800 rounded-xl px-4 py-2.5 text-sm font-bold font-mono text-emerald-400 focus:outline-none focus:border-[#ff4655] transition text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Total Matches</label>
+                            <input type="number" id="strat-matches" min="0" value="0" required
+                                class="w-full bg-[#0d0e12] border border-gray-800 rounded-xl px-4 py-2.5 text-sm font-bold font-mono text-white focus:outline-none focus:border-[#ff4655] transition text-center">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Mistakes to Solve</label>
+                        <textarea id="strat-obstacles" rows="3" placeholder="What mistakes do we need to solve? e.g., Flashes bounce wrong, missing mid smoke window alignment..." 
+                            class="w-full bg-[#0d0e12] border border-gray-800 rounded-xl px-4 py-2.5 text-sm font-medium text-gray-300 focus:outline-none focus:border-[#ff4655] transition resize-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full cf-bg-orange text-white font-black text-xs uppercase tracking-widest py-3 rounded-xl shadow-lg shadow-red-950/20 hover:bg-red-600 transition">
+                        Commit Strategy to Database
+                    </button>
+                </form>
+            </section>
+
+            <section id="workspace-panel" class="lg:col-span-3 space-y-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="text-sm font-black text-white uppercase tracking-wider">Active Operational Tactics Matrix</h3>
+                        <p id="matrix-desc" class="text-xs text-gray-500 mt-0.5">Real-time telemetry reports. Adjust values, mistakes text, or attach files directly inside any card below.</p>
+                    </div>
+                    <div id="sync-pill" class="bg-gray-950 px-3 py-1.5 border border-gray-850 text-[10px] font-bold text-gray-400 rounded-md uppercase tracking-wider">
+                        Live Sync Enabled
+                    </div>
+                </div>
+
+                <div id="strats-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="col-span-full py-12 text-center text-gray-600 animate-pulse font-mono text-xs">
+                        Accessing labs data mainframe...
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Tactical Dashboard. System Secure.
+    </footer>
+
+    <script>
+        // Check session states before module scripts take down operational layouts
+        const isSpectator = localStorage.getItem('spectator_mode') === 'true';
+        
+        function terminateSession() {
+            localStorage.removeItem('spectator_mode');
+            localStorage.removeItem('spectator_callsign');
+            window.location.href = 'login.html';
+        }
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, where, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+            authDomain: "cf-team-data-management.firebaseapp.com",
+            projectId: "cf-team-data-management",
+            storageBucket: "cf-team-data-management.firebasestorage.app",
+            messagingSenderId: "225583546380",
+            appId: "1:225583546380:web:bf3d02f418415914106e29"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentBase64Pdf = "";
+
+        // Setup clear disconnect trigger actions
+        window.terminateSession = async function() {
+            localStorage.removeItem('spectator_mode');
+            localStorage.removeItem('spectator_callsign');
+            try { await signOut(auth); } catch(e) {}
+            window.location.href = 'login.html';
+        }
+
+        // Authentication State Listener Pipeline Intervention Switch
+        onAuthStateChanged(auth, (user) => {
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) logoutBtn.classList.remove('hidden');
+
+            if (isSpectator) {
+                // Configure specific spectator display metadata overlays
+                document.getElementById('user-display').innerText = "Call Sign: SPECTATOR (Guest)";
+                document.getElementById('user-display').className = "text-sm font-bold text-amber-400 bg-amber-950/10 px-3 py-1.5 rounded-lg border border-amber-500/20";
+                
+                // Adjust Forge setup configurations
+                const forgePanel = document.getElementById('forge-panel');
+                const workspacePanel = document.getElementById('workspace-panel');
+                if (forgePanel) forgePanel.classList.add('hidden');
+                if (workspacePanel) {
+                    workspacePanel.classList.remove('lg:col-span-3');
+                    workspacePanel.classList.add('lg:col-span-4');
+                }
+                
+                document.getElementById('matrix-desc').innerText = "Tactical sandbox documentation map. All dashboard updates are currently locked in read-only preview mode.";
+                const syncPill = document.getElementById('sync-pill');
+                syncPill.innerText = "READ-ONLY PREVIEW";
+                syncPill.className = "bg-amber-950/10 px-3 py-1.5 border border-amber-500/20 text-[10px] font-bold text-amber-400 rounded-md uppercase tracking-wider";
+
+                // Pull absolute global records instead of filtering data based on a user ID block
+                streamLiveStrategies(null);
+            } else {
+                if (!user) {
+                    window.location.href = 'login.html';
+                } else {
+                    document.getElementById('user-display').innerText = `Call Sign: ${user.displayName || user.email}`;
+                    streamLiveStrategies(user.uid);
+                }
+            }
+        });
+
+        document.getElementById('strat-pdf').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 2 * 1024 * 1024) {
+                alert("File size exceeds 2MB limit. Optimize blueprint PDF.");
+                this.value = "";
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                currentBase64Pdf = evt.target.result;
+                document.getElementById('pdf-label').innerText = "Loaded Successfully";
+                document.getElementById('pdf-icon').className = "fa-solid fa-file-circle-check text-emerald-400 mb-0.5";
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('strat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSpectator) return; // Prevent any unexpected write execution
+
+            const user = auth.currentUser;
+            if (!user) return;
+
+            const wins = parseInt(document.getElementById('strat-wins').value) || 0;
+            const total = parseInt(document.getElementById('strat-matches').value) || 0;
+
+            if (wins > total) {
+                alert("Tactical Input Error: Wins cannot exceed total checked matches.");
+                return;
+            }
+
+            const stratPayload = {
+                title: document.getElementById('strat-title').value,
+                map: document.getElementById('strat-map').value,
+                wins: wins,
+                matches: total,
+                obstacles: document.getElementById('strat-obstacles').value,
+                pdfData: currentBase64Pdf,
+                createdBy: user.uid,
+                timestamp: Date.now()
+            };
+
+            try {
+                await addDoc(collection(db, "experimental_strats"), stratPayload);
+                document.getElementById('strat-form').reset();
+                currentBase64Pdf = "";
+                document.getElementById('pdf-label').innerText = "Select File";
+                document.getElementById('pdf-icon').className = "fa-solid fa-file-pdf mb-0.5 text-gray-600";
+            } catch (err) {
+                console.error("Error committing file: ", err);
+            }
+        });
+
+        function streamLiveStrategies(userId) {
+            // If spectator view, query all records; otherwise filter by owner ID
+            const q = userId 
+                ? query(collection(db, "experimental_strats"), where("createdBy", "==", userId))
+                : query(collection(db, "experimental_strats"));
+            
+            onSnapshot(q, (snapshot) => {
+                const container = document.getElementById('strats-container');
+                container.innerHTML = '';
+
+                let totalGlobalWins = 0;
+                let totalGlobalMatches = 0;
+                let mapAggregator = {};
+                let coreTestedStrat = { title: "None", matches: 0 };
+
+                if (snapshot.empty) {
+                    container.innerHTML = `
+                        <div class="col-span-full bg-[#161920] border border-gray-800 rounded-2xl p-8 text-center text-gray-500 text-xs italic">
+                            No active experimental protocols built yet. Formulate code parameters to deploy.
+                        </div>`;
+                    updateGlobalMetaSummary(0, 0, "None", 0, "None", 0);
+                    return;
+                }
+
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const id = docSnap.id;
+                    
+                    totalGlobalWins += (data.wins || 0);
+                    totalGlobalMatches += (data.matches || 0);
+
+                    if ((data.matches || 0) > coreTestedStrat.matches) {
+                        coreTestedStrat = { title: data.title, matches: data.matches };
+                    }
+
+                    if (!mapAggregator[data.map]) {
+                        mapAggregator[data.map] = { wins: 0, matches: 0 };
+                    }
+                    mapAggregator[data.map].wins += (data.wins || 0);
+                    mapAggregator[data.map].matches += (data.matches || 0);
+
+                    const winrate = data.matches > 0 ? Math.round((data.wins / data.matches) * 100) : 0;
+                    
+                    let rateColor = "text-gray-400";
+                    if (winrate >= 70) rateColor = "text-emerald-400";
+                    else if (winrate >= 50) rateColor = "text-yellow-500";
+                    else if (data.matches > 0) rateColor = "text-[#ff4655]";
+
+                    const card = document.createElement('div');
+                    card.className = "bg-[#161920] border border-gray-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-4 hover:border-gray-700 transition";
+                    
+                    // Render interactive or read-only elements inside the cards depending on role
+                    card.innerHTML = `
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <span class="bg-gray-900 border border-gray-800 px-2 py-0.5 rounded text-[9px] font-black tracking-widest uppercase text-gray-400"><i class="fa-solid fa-map-location-dot mr-1"></i>${data.map}</span>
+                                    <h4 class="text-base font-black text-white uppercase mt-1.5 tracking-wide leading-tight">${data.title}</h4>
+                                </div>
+                                ${!isSpectator ? `<button onclick="deleteStrategy('${id}')" class="text-gray-600 hover:text-[#ff4655] text-xs p-1 transition"><i class="fa-solid fa-trash-can"></i></button>` : ''}
+                            </div>
+
+                            <div class="bg-[#0d0e12] border border-gray-850 rounded-xl p-3 grid grid-cols-3 gap-2 items-center text-center">
+                                <div>
+                                    <span class="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Matches</span>
+                                    ${!isSpectator ? `
+                                        <input type="number" id="edit-matches-${id}" value="${data.matches}" min="0" onchange="saveInlineTelemetry('${id}')"
+                                            class="w-full bg-gray-900/60 border border-gray-800 rounded-lg py-1 text-center font-mono text-sm font-black text-white focus:outline-none focus:border-[#ff4655]">
+                                    ` : `<span class="text-sm font-mono font-black text-white block py-1">${data.matches}</span>`}
+                                </div>
+                                <div>
+                                    <span class="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Wins</span>
+                                    ${!isSpectator ? `
+                                        <input type="number" id="edit-wins-${id}" value="${data.wins}" min="0" onchange="saveInlineTelemetry('${id}')"
+                                            class="w-full bg-gray-900/60 border border-gray-800 rounded-lg py-1 text-center font-mono text-sm font-black text-emerald-400 focus:outline-none focus:border-[#ff4655]">
+                                    ` : `<span class="text-sm font-mono font-black text-emerald-400 block py-1">${data.wins}</span>`}
+                                </div>
+                                <div>
+                                    <span class="text-[9px] text-gray-500 font-bold uppercase tracking-wider block mb-1">Winrate</span>
+                                    <span class="text-sm font-mono font-black ${rateColor} block py-1">${winrate}%</span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-1">
+                                <span class="text-[9px] text-gray-500 font-bold uppercase tracking-wider block">
+                                    <i class="fa-solid fa-screwdriver-wrench text-amber-500 mr-1"></i>Mistakes to Solve
+                                </span>
+                                ${!isSpectator ? `
+                                    <textarea id="edit-obstacles-${id}" rows="3" onchange="saveInlineTelemetry('${id}')"
+                                        placeholder="No core operational issues noted yet. Click here to append details."
+                                        class="w-full text-xs text-gray-300 bg-gray-900/60 p-2 rounded-lg border border-gray-850 font-medium leading-relaxed resize-none focus:outline-none focus:border-[#ff4655] transition">${data.obstacles || ''}</textarea>
+                                ` : `
+                                    <div class="w-full text-xs text-gray-400 bg-gray-900/30 p-2 rounded-lg border border-gray-850/60 font-medium min-h-[4.5rem] leading-relaxed">
+                                        ${data.obstacles || '<span class="text-gray-600 italic">No operational notes filed.</span>'}
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-gray-850 flex items-center justify-between gap-2">
+                            <input type="file" id="inline-file-input-${id}" accept=".pdf" class="hidden" onchange="processInlineFileUpdate('${id}')">
+                            
+                            ${data.pdfData ? `
+                                <a href="${data.pdfData}" download="${data.title.replace(/\s+/g, '_')}_Blueprint.pdf" 
+                                    class="flex-grow text-center bg-gray-900 hover:bg-gray-850 border border-gray-800 text-white font-bold text-[10px] uppercase tracking-wider py-2 rounded-lg transition">
+                                    <i class="fa-solid fa-file-arrow-down cf-text-orange mr-1.5"></i>Download PDF Blueprint
+                                </a>
+                                ${!isSpectator ? `
+                                    <button onclick="triggerInlineFileSelection('${id}')" title="Swap / Edit Document Blueprint"
+                                        class="bg-gray-900 hover:bg-gray-850 border border-gray-800 text-gray-400 hover:text-white px-3 py-2 rounded-lg transition text-xs">
+                                        <i class="fa-solid fa-rotate"></i>
+                                    </button>
+                                ` : ''}
+                            ` : `
+                                <button ${isSpectator ? 'disabled' : `onclick="triggerInlineFileSelection('${id}')"`} 
+                                    class="w-full text-center bg-gray-900/60 border border-dashed border-gray-800 text-gray-500 font-bold text-[10px] uppercase tracking-wider py-2 rounded-lg transition ${!isSpectator ? 'hover:bg-[#ff4655]/10 hover:border-[#ff4655]/40 hover:text-white' : 'cursor-not-allowed'}">
+                                    <i class="fa-solid fa-paperclip mr-1.5 text-gray-600"></i>${isSpectator ? 'No Blueprint Attached' : 'Attach Blueprint PDF'}
+                                </button>
+                            `}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                let topPerformingMap = "None";
+                let topPerformingWinrate = 0;
+                let topPerformingMatches = 0;
+
+                Object.keys(mapAggregator).forEach(mapName => {
+                    const currentMap = mapAggregator[mapName];
+                    if (currentMap.matches > 0) {
+                        const currentMapWinrate = Math.round((currentMap.wins / currentMap.matches) * 100);
+                        if (currentMapWinrate > topPerformingWinrate || (currentMapWinrate === topPerformingWinrate && currentMap.matches > topPerformingMatches)) {
+                            topPerformingMap = mapName;
+                            topPerformingWinrate = currentMapWinrate;
+                            topPerformingMatches = currentMap.matches;
+                        }
+                    }
+                });
+
+                updateGlobalMetaSummary(totalGlobalWins, totalGlobalMatches, topPerformingMap, topPerformingWinrate, coreTestedStrat.title, coreTestedStrat.matches);
+            });
+        }
+
+        function updateGlobalMetaSummary(wins, total, mapName, mapRate, stratTitle, stratMatches) {
+            const overallWinratePercentage = total > 0 ? Math.round((wins / total) * 100) : 0;
+            
+            document.getElementById('meta-winrate').innerText = `${overallWinratePercentage}%`;
+            document.getElementById('meta-totals').innerText = `${wins} Wins / ${total} Matches`;
+            
+            document.getElementById('meta-top-map').innerText = mapName;
+            document.getElementById('meta-top-map-stats').innerText = mapName !== "None" ? `${mapRate}% Winrate on record` : "No deployment data";
+            
+            document.getElementById('meta-top-strat').innerText = stratTitle;
+            document.getElementById('meta-top-strat-stats').innerText = stratTitle !== "None" ? `${stratMatches} tactical trials run` : "0 trials executed";
+        }
+
+        window.triggerInlineFileSelection = function(id) {
+            if (isSpectator) return;
+            document.getElementById(`inline-file-input-${id}`).click();
+        }
+
+        window.processInlineFileUpdate = function(id) {
+            if (isSpectator) return;
+            const fileSelector = document.getElementById(`inline-file-input-${id}`);
+            const file = fileSelector.files[0];
+            if (!file) return;
+
+            if (file.size > 2 * 1024 * 1024) {
+                alert("File size exceeds 2MB limit. Optimize alternative blueprint.");
+                fileSelector.value = "";
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = async function(evt) {
+                const base64String = evt.target.result;
+                const docRef = doc(db, "experimental_strats", id);
+                
+                try {
+                    await updateDoc(docRef, { pdfData: base64String });
+                } catch (err) {
+                    console.error("Failed uploading live inline document template: ", err);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        window.saveInlineTelemetry = async function(id) {
+            if (isSpectator) return;
+            const docRef = doc(db, "experimental_strats", id);
+            const matchesVal = parseInt(document.getElementById(`edit-matches-${id}`).value) || 0;
+            const winsVal = parseInt(document.getElementById(`edit-wins-${id}`).value) || 0;
+            const obstaclesVal = document.getElementById(`edit-obstacles-${id}`).value;
+
+            if (winsVal > matchesVal) {
+                alert("Validation Error: Wins cannot exceed total checked matches.");
+                return;
+            }
+
+            try {
+                await updateDoc(docRef, {
+                    matches: matchesVal,
+                    wins: winsVal,
+                    obstacles: obstaclesVal
+                });
+            } catch (err) {
+                console.error("Telemetry update exception: ", err);
+            }
+        }
+
+        window.deleteStrategy = async function(id) {
+            if (isSpectator) return;
+            if (confirm("Are you sure you want to scrap this tactical playbook?")) {
+                await deleteDoc(doc(db, "experimental_strats", id));
+            }
+        }
+    </script>
+</body>
+</html>

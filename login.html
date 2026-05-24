@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Squad - Access Terminal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #0d0e12;
+            color: #e2e8f0;
+        }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="p-6 flex justify-center items-center">
+        <div class="flex items-center space-x-3">
+            <i class="fa-solid fa-crosshairs cf-text-orange text-3xl animate-pulse"></i>
+            <span class="text-2xl font-black tracking-wider text-white">CROSSFIRE <span class="cf-text-orange">SQUAD</span></span>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center px-4 py-8">
+        <div class="w-full max-w-md bg-[#161920] rounded-2xl border border-gray-800 p-8 shadow-2xl relative overflow-hidden">
+            
+            <div class="absolute top-0 left-0 w-full h-1 cf-bg-orange"></div>
+
+            <div class="text-center mb-8">
+                <h2 class="text-2xl font-black tracking-tight text-white uppercase">Access Terminal</h2>
+                <p class="text-sm text-gray-400 mt-1">Authenticate to view squad operations</p>
+            </div>
+
+            <div id="error-banner" class="hidden mb-6 p-4 bg-red-900/20 border border-red-500/30 rounded-xl flex items-start space-x-3 text-sm text-red-400">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5 text-base"></i>
+                <span id="error-message">Authentication failed.</span>
+            </div>
+
+            <form id="login-form" class="space-y-6">
+                
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Secure Email Address</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-envelope text-sm"></i>
+                        </span>
+                        <input type="email" id="email" name="email" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="yourname@domain.com">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-bold text-gray-400 uppercase tracking-wider">Access Key</label>
+                        <a href="#" class="text-xs cf-text-orange hover:underline font-semibold tracking-wide">Forgot Key?</a>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input type="password" id="password" name="password" required
+                            class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-3 pl-11 pr-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655] focus:ring-2 focus:ring-red-500/10 transition duration-200"
+                            placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-text"
+                    class="w-full cf-bg-orange hover:bg-red-600 text-white font-black uppercase tracking-widest py-3.5 px-4 rounded-xl transition duration-200 transform active:scale-[0.99] shadow-lg shadow-red-900/20 text-sm flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span id="submit-text">Deploy to Dashboard</span>
+                    <i class="fa-solid fa-right-to-bracket text-xs" id="submit-icon"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-6 border-t border-gray-900/60">
+                <form id="spectator-form" onsubmit="loginAsSpectator(event)" class="space-y-3">
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase tracking-widest text-center">Operational Spectator Uplink</label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-grow">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-600">
+                                <i class="fa-solid fa-key text-xs"></i>
+                            </span>
+                            <input type="password" id="spectator-code" placeholder="Enter Secret Code" required
+                                class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-2.5 pl-9 pr-3 text-xs font-semibold text-white focus:outline-none focus:border-amber-500 transition tracking-wider">
+                        </div>
+                        <button type="submit" class="bg-amber-600/10 hover:bg-amber-600 border border-amber-600/30 text-amber-400 hover:text-white font-black text-[10px] uppercase tracking-widest px-4 rounded-xl transition flex items-center space-x-1.5">
+                            <span>Connect</span>
+                            <i class="fa-solid fa-eye text-[10px]"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="mt-6 pt-5 border-t border-gray-900/60 text-center">
+                <p class="text-xs text-gray-500">
+                    Not registered in the database? 
+                    <a href="register.html" class="cf-text-orange hover:underline font-bold ml-1">Enlist Now &rarr;</a>
+                </p>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Team Performance Dashboard. Secure System Link.
+    </footer>
+
+    <script>
+        function loginAsSpectator(e) {
+            e.preventDefault();
+            const codeField = document.getElementById('spectator-code');
+            const errorBanner = document.getElementById('error-banner');
+            const errorMessage = document.getElementById('error-message');
+            
+            errorBanner.classList.add('hidden');
+
+            // Replace this string with whatever password you want to give out
+            if (codeField.value === "cnbnumber1") { 
+                localStorage.setItem('spectator_mode', 'true');
+                localStorage.setItem('spectator_callsign', 'GUEST_SPEC_OBSERVER');
+                
+                // Route spectators directly to the requested laboratory page
+                window.location.href = 'experimental.html';
+            } else {
+                errorBanner.classList.remove('hidden');
+                errorMessage.innerText = "ACCESS REJECTED: Invalid tactical spectator decryption key.";
+                codeField.value = "";
+                codeField.focus();
+            }
+        }
+    </script>
+
+    <script type="module">
+        // Import the Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+            authDomain: "cf-team-data-management.firebaseapp.com",
+            projectId: "cf-team-data-management",
+            storageBucket: "cf-team-data-management.firebasestorage.app",
+            messagingSenderId: "225583546380",
+            appId: "1:225583546380:web:bf3d02f418415914106e29"
+        };
+
+        // Initialize App & Auth Engine
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // DOM Element Pickups
+        const loginForm = document.getElementById('login-form');
+        const errorBanner = document.getElementById('error-banner');
+        const errorMessage = document.getElementById('error-message');
+        const submitText = document.getElementById('submit-text');
+        const submitIcon = document.getElementById('submit-icon');
+        const submitBtn = document.getElementById('btn-text');
+
+        // Form Submit Handler Interception
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Stop standard page reloading
+            
+            // Clear spectator values when attempting official account login
+            localStorage.removeItem('spectator_mode');
+            localStorage.removeItem('spectator_callsign');
+
+            // UI Visual Loading State Activation
+            errorBanner.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitText.innerText = "AUTHENTICATING...";
+            submitIcon.className = "fa-solid fa-circle-notch animate-spin text-xs";
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                // Execute Authentication Check
+                await signInWithEmailAndPassword(auth, email, password);
+                
+                // Success path -> Move terminal view directly over to dashboard page
+                window.location.href = 'index.html';
+            } catch (error) {
+                // Fail path -> Break down the server error into human friendly text
+                errorBanner.classList.remove('hidden');
+                console.error("Firebase Auth Error Code: ", error.code);
+                
+                switch (error.code) {
+                    case 'auth/invalid-credential':
+                        errorMessage.innerText = "ACCESS REJECTED: Invalid email or access key combination.";
+                        break;
+                    case 'auth/user-not-found':
+                        errorMessage.innerText = "ACCESS REJECTED: Call Sign email not found in database logs.";
+                        break;
+                    case 'auth/wrong-password':
+                        errorMessage.innerText = "ACCESS REJECTED: Decryption key mismatch. Please check spelling.";
+                        break;
+                    case 'auth/invalid-email':
+                        errorMessage.innerText = "FORMAT WARNING: Invalid structure provided inside email container.";
+                        break;
+                    default:
+                        errorMessage.innerText = `TERMINAL ERROR: Code [${error.code.replace('auth/', '')}] - Attempt Denied.`;
+                }
+
+                // Reset login button structure back to normal
+                submitBtn.disabled = false;
+                submitText.innerText = "Deploy to Dashboard";
+                submitIcon.className = "fa-solid fa-right-to-bracket text-xs";
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crossfire Tactical Operations - Roster Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0d0e12; color: #e2e8f0; }
+        .cf-bg-orange { background-color: #ff4655; }
+        .cf-text-orange { color: #ff4655; }
+        
+        /* Physical Tactical ID Badge Aesthetic Layer */
+        .physical-id-card {
+            background: linear-gradient(145deg, #181b22 0%, #0f1115 100%);
+            border: 2px solid #242936;
+            border-top: 6px solid #ff4655;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        .id-barcode {
+            background-image: repeating-linear-gradient(90deg, #374151, #374151 2px, transparent 2px, transparent 6px);
+            height: 20px;
+            width: 100%;
+            opacity: 0.25;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <header class="bg-[#161920] border-b border-gray-800 px-6 py-4 flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-3">
+                <i class="fa-solid fa-crosshairs cf-text-orange text-2xl"></i>
+                <span class="text-xl font-black tracking-wider text-white">CROSSFIRE <span class="cf-text-orange">HQ Terminal</span></span>
+            </div>
+            <nav class="flex flex-wrap items-center gap-2 border-l border-gray-850 pl-6">
+    <a href="index.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Roster</a>
+    <a href="history.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Match History</a>
+    <a href="summary.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Analytics</a>
+    <a href="experimental.html" class="text-xs font-black tracking-widest text-gray-400 hover:text-white uppercase transition px-3 py-1.5 rounded-lg">Experimental Strats</a>
+</nav>
+        </div>
+        <div class="flex items-center space-x-4">
+            <span id="user-display" class="text-sm font-bold text-gray-400 bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-800">Call Sign: Loading...</span>
+            <button id="logout-btn" class="text-xs font-bold text-gray-400 hover:text-white uppercase tracking-wider bg-red-500/10 hover:bg-red-500/20 px-3 py-2 rounded-xl border border-red-500/20 transition">
+                <i class="fa-solid fa-power-off mr-1.5 cf-text-orange"></i> Disconnect
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8 flex-grow">
+        
+        <div class="space-y-6 lg:col-span-1">
+            
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-folder-plus cf-text-orange"></i>
+                    <span>Initialize New Team</span>
+                </h3>
+                <form id="team-form" class="space-y-3">
+                    <input type="text" id="team-name" placeholder="Enter Team Designation (e.g. Clan Delta)" required
+                        class="w-full bg-gray-900/60 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm placeholder-gray-600 focus:outline-none focus:border-[#ff4655]">
+                    <button type="submit" class="w-full cf-bg-orange hover:bg-red-600 text-white font-bold text-xs uppercase tracking-widest py-2.5 rounded-xl transition">
+                        Deploy Team Unit
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-[#161920] border border-gray-800 rounded-2xl p-6 shadow-xl relative">
+                <div id="edit-indicator" class="hidden absolute top-4 right-6 text-[10px] font-black uppercase tracking-widest text-yellow-400 bg-yellow-400/10 px-2 py-0.5 rounded border border-yellow-400/20 animate-pulse">
+                    <i class="fa-solid fa-user-pen mr-1"></i> Editing Card
+                </div>
+                
+                <h3 class="text-sm font-black text-white uppercase tracking-wider mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-user-pen cf-text-orange"></i>
+                    <span>Update Operator ID Card</span>
+                </h3>
+                <form id="member-form" class="space-y-4">
+                    
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Target Team Unit</label>
+                        <select id="member-team-select" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            <option value="" disabled selected>Select Active Deployment...</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Operator IGN Call Sign</label>
+                        <input type="text" id="member-ign" placeholder="Player Name" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                    </div>
+
+                    <div class="border-t border-gray-800/60 pt-3 grid grid-cols-1 gap-3">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Today's Kills</label>
+                                <input type="number" id="member-today-kills" min="0" placeholder="e.g. 85" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Daily Target Quota</label>
+                                <input type="number" id="member-quota-target" min="1" placeholder="e.g. 1000" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Highest FFA Sniper Kills Record</label>
+                            <input type="number" id="member-sniper" min="0" placeholder="e.g. 42" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Highest FFA Rifle Kills Record</label>
+                            <input type="number" id="member-rifle" min="0" placeholder="e.g. 57" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm focus:outline-none focus:border-[#ff4655]">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-bold text-xs uppercase tracking-widest py-2.5 rounded-xl transition border border-gray-700">
+                        Commit & Sync ID Card
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            <h2 class="text-lg font-black text-white uppercase tracking-tight flex items-center space-x-2">
+                <i class="fa-solid fa-id-card text-gray-500"></i>
+                <span>Active Operational Squad Records</span>
+            </h2>
+            
+            <div id="teams-output-container" class="space-y-8">
+                <div class="text-sm text-gray-500 animate-pulse">Syncing with tactical data stream...</div>
+            </div>
+        </div>
+    </main>
+
+    <div id="calendar-override-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-[#161920] border border-gray-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+            <button onclick="closeCalendarModal()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="mb-4">
+                <span class="text-[9px] font-black tracking-widest text-[#ff4655] uppercase block"><i class="fa-solid fa-business-time mr-1"></i> Historical Logs Override</span>
+                <h4 id="modal-title-ign" class="text-base font-black text-white uppercase mt-0.5">OPERATOR</h4>
+                <p id="modal-title-date" class="text-xs text-gray-400 font-mono">Date: --/--/----</p>
+            </div>
+            <form id="calendar-override-form" class="space-y-4">
+                <input type="hidden" id="modal-team-id">
+                <input type="hidden" id="modal-member-ign">
+                <input type="hidden" id="modal-target-date">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Overriding Kills Count</label>
+                    <input type="number" id="modal-kills-input" min="0" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff4655]">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Target Quota for Day</label>
+                    <input type="number" id="modal-target-input" min="1" required class="w-full bg-gray-900 border border-gray-800 rounded-xl py-2.5 px-4 text-white text-sm font-mono focus:outline-none focus:border-[#ff4655]">
+                </div>
+                <button type="submit" class="w-full cf-bg-orange hover:bg-red-600 text-white font-bold text-xs uppercase tracking-widest py-2.5 rounded-xl transition shadow-lg shadow-red-500/10">
+                    Apply Historical Override
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <footer class="text-center py-6 text-xs text-gray-600 border-t border-gray-900/40">
+        &copy; 2026 Crossfire Tactical Dashboard. System Secure.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, doc, setDoc, getDoc, onSnapshot, query, where, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDM0mlVrQvV6g9hZDxYKk9PaaiO_yVqgsE",
+            authDomain: "cf-team-data-management.firebaseapp.com",
+            projectId: "cf-team-data-management",
+            storageBucket: "cf-team-data-management.firebasestorage.app",
+            messagingSenderId: "225583546380",
+            appId: "1:225583546380:web:bf3d02f418415914106e29"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+        let isInitialAuthCheck = true;
+
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                if (!isInitialAuthCheck) {
+                    window.location.href = 'login.html';
+                } else {
+                    setTimeout(() => {
+                        if (!auth.currentUser) window.location.href = 'login.html';
+                    }, 1000);
+                }
+            } else {
+                currentUser = user;
+                document.getElementById('user-display').innerText = `Call Sign: ${user.displayName || user.email}`;
+                initRealtimeRosterSync();
+            }
+            isInitialAuthCheck = false;
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth).then(() => { window.location.href = 'login.html'; });
+        });
+
+        // Handle Add Team Submission
+        const teamForm = document.getElementById('team-form');
+        teamForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamName = document.getElementById('team-name').value.trim();
+            try {
+                await addDoc(collection(db, "teams"), {
+                    name: teamName,
+                    createdBy: currentUser.uid,
+                    timestamp: Date.now()
+                });
+                teamForm.reset();
+            } catch (err) { alert(`Error deploying unit: ${err.message}`); }
+        });
+
+        // Handle Member Metric Update Submission
+        const memberForm = document.getElementById('member-form');
+        memberForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamId = document.getElementById('member-team-select').value;
+            const ign = document.getElementById('member-ign').value.trim();
+            const todayKills = Number(document.getElementById('member-today-kills').value);
+            const targetQuota = Number(document.getElementById('member-quota-target').value);
+            const sniper = Number(document.getElementById('member-sniper').value);
+            const rifle = Number(document.getElementById('member-rifle').value);
+
+            const todayKey = new Date().toLocaleDateString('en-US'); 
+            const docRef = doc(db, "teams", teamId, "members", ign.toUpperCase());
+            
+            try {
+                const existingDoc = await getDoc(docRef);
+                let currentHistory = {};
+
+                if (existingDoc.exists() && existingDoc.data().quotaHistory) {
+                    currentHistory = existingDoc.data().quotaHistory;
+                }
+                
+                currentHistory[todayKey] = {
+                    kills: todayKills,
+                    target: targetQuota
+                };
+
+                await setDoc(docRef, {
+                    ign: ign,
+                    quotaHistory: currentHistory,
+                    ffaSniperKills: sniper,
+                    ffaRifleKills: rifle,
+                    lastUpdated: Date.now()
+                });
+                
+                memberForm.reset();
+                document.getElementById('edit-indicator').classList.add('hidden');
+                document.getElementById('member-ign').removeAttribute('readonly');
+            } catch (err) { alert(`Error logging record data: ${err.message}`); }
+        });
+
+        // INLINE EDITING MATRIX CONTROLLER FUNCTION
+        window.loadOperatorToForm = function(teamId, ign, todayKills, targetQuota, sniper, rifle) {
+            document.getElementById('member-team-select').value = teamId;
+            const ignInput = document.getElementById('member-ign');
+            ignInput.value = ign;
+            ignInput.setAttribute('readonly', true); 
+            
+            document.getElementById('member-today-kills').value = todayKills;
+            document.getElementById('member-quota-target').value = targetQuota;
+            document.getElementById('member-sniper').value = sniper;
+            document.getElementById('member-rifle').value = rifle;
+            
+            document.getElementById('edit-indicator').classList.remove('hidden');
+            window.scrollTo({ top: document.getElementById('member-form').getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
+        }
+
+        // TRIGGER MODAL POPUP FOR HISTORY OVERRIDE
+        window.openCalendarOverride = function(teamId, ign, dateString, defaultKills, defaultTarget) {
+            document.getElementById('modal-team-id').value = teamId;
+            document.getElementById('modal-member-ign').value = ign;
+            document.getElementById('modal-target-date').value = dateString;
+            
+            document.getElementById('modal-title-ign').innerText = `Operator: ${ign}`;
+            document.getElementById('modal-title-date').innerText = `Target Log Timeline: ${dateString}`;
+            
+            document.getElementById('modal-kills-input').value = defaultKills;
+            document.getElementById('modal-target-input').value = defaultTarget;
+            
+            document.getElementById('calendar-override-modal').classList.remove('hidden');
+        }
+
+        window.closeCalendarModal = function() {
+            document.getElementById('calendar-override-modal').classList.add('hidden');
+        }
+
+        // Handle Historical Calendar Form Form Submission
+        const calendarOverrideForm = document.getElementById('calendar-override-form');
+        calendarOverrideForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const teamId = document.getElementById('modal-team-id').value;
+            const ign = document.getElementById('modal-member-ign').value;
+            const dateStr = document.getElementById('modal-target-date').value;
+            const overrideKills = Number(document.getElementById('modal-kills-input').value);
+            const overrideTarget = Number(document.getElementById('modal-target-input').value);
+
+            const docRef = doc(db, "teams", teamId, "members", ign.toUpperCase());
+            try {
+                const docSnap = await getDoc(docRef);
+                if (docSnap.exists()) {
+                    let history = docSnap.data().quotaHistory || {};
+                    history[dateStr] = {
+                        kills: overrideKills,
+                        target: overrideTarget
+                    };
+                    await updateDoc(docRef, { quotaHistory: history });
+                }
+                closeCalendarModal();
+            } catch(err) { alert(`Override tracking failed: ${err.message}`); }
+        });
+
+        window.purgeMemberRecord = async function(teamId, memberIdKey) {
+            if(confirm("Confirm removal of this operator from tactical records?")) {
+                await deleteDoc(doc(db, "teams", teamId, "members", memberIdKey));
+            }
+        }
+
+        function getLast7Days() {
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                days.push({
+                    formatted: d.toLocaleDateString('en-US'),
+                    label: d.toLocaleDateString('en-US', { weekday: 'short' }).substring(0, 2), 
+                    dayNum: d.getDate()
+                });
+            }
+            return days;
+        }
+
+        function initRealtimeRosterSync() {
+            const teamsQuery = query(collection(db, "teams"), where("createdBy", "==", currentUser.uid));
+            
+            onSnapshot(teamsQuery, (snapshot) => {
+                const teamsOutputContainer = document.getElementById('teams-output-container');
+                const dropdownSelect = document.getElementById('member-team-select');
+                
+                const savedSelectedValue = dropdownSelect.value;
+                dropdownSelect.innerHTML = '<option value="" disabled selected>Select Active Deployment...</option>';
+                
+                if(snapshot.empty) {
+                    teamsOutputContainer.innerHTML = `<div class="bg-[#161920] border border-dashed border-gray-800 text-center p-8 rounded-2xl text-gray-500 text-sm">No active operation squads deployed. Use the left dashboard controls panel to build your first unit.</div>`;
+                    return;
+                }
+
+                teamsOutputContainer.innerHTML = '';
+
+                snapshot.forEach((teamDoc) => {
+                    const teamData = teamDoc.data();
+                    const teamId = teamDoc.id;
+
+                    const op = document.createElement('option');
+                    op.value = teamId;
+                    op.innerText = teamData.name;
+                    op.className = "bg-[#161920]";
+                    dropdownSelect.appendChild(op);
+
+                    const teamSection = document.createElement('div');
+                    teamSection.className = "space-y-4";
+                    teamSection.innerHTML = `
+                        <div class="bg-gray-900/40 px-4 py-2 border-b border-gray-800 flex justify-between items-center rounded-xl">
+                            <span class="text-xs font-black text-gray-400 tracking-wider uppercase"><i class="fa-solid fa-users mr-2"></i>SQUAD: ${teamData.name}</span>
+                        </div>
+                        <div id="members-grid-${teamId}" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                    `;
+                    teamsOutputContainer.appendChild(teamSection);
+
+                    onSnapshot(collection(db, "teams", teamId, "members"), (memberSnapshot) => {
+                        const gridContainer = document.getElementById(`members-grid-${teamId}`);
+                        if(memberSnapshot.empty) {
+                            gridContainer.innerHTML = `<div class="col-span-full bg-[#161920]/40 border border-gray-800 text-center py-6 rounded-xl text-gray-500 text-xs italic">No operator badges issued inside this squad network.</div>`;
+                            return;
+                        }
+                        gridContainer.innerHTML = '';
+                        
+                        const calendarDays = getLast7Days();
+                        const todayStr = new Date().toLocaleDateString('en-US');
+
+                        memberSnapshot.forEach((mDoc) => {
+                            const mData = mDoc.data();
+                            const history = mData.quotaHistory || {};
+
+                            // CALCULATE TOTAL UNIQUE ACTIVE DAYS Dynamically
+                            const activeDaysCount = Object.values(history).filter(day => day.kills > 0).length;
+
+                            // FIXED FALLBACK LOGIC: 100 changed to 1000
+                            const todayData = history[todayStr] || { kills: 0, target: 1000 };
+                            const pct = Math.min(100, Math.round((todayData.kills / todayData.target) * 100)) || 0;
+
+                            let calendarHtml = '';
+                            calendarDays.forEach(day => {
+                                const dayData = history[day.formatted];
+                                const isToday = day.formatted === todayStr;
+                                
+                                let killsDisplay = "-";
+                                let rawKills = 0;
+                                // FIXED FALLBACK LOGIC: 100 changed to 1000
+                                let rawTarget = 1000;
+                                let bgColor = "bg-gray-900/60 border-gray-800/60 text-gray-600 hover:border-gray-500";
+                                
+                                if (dayData) {
+                                    killsDisplay = dayData.kills;
+                                    rawKills = dayData.kills;
+                                    rawTarget = dayData.target;
+                                    const dayPct = (dayData.kills / dayData.target) * 100;
+                                    if (dayPct >= 100) {
+                                        bgColor = "bg-emerald-950/40 border-emerald-500/30 text-emerald-400 hover:bg-emerald-900/20";
+                                    } else if (dayPct > 0) {
+                                        bgColor = "bg-amber-950/30 border-amber-500/20 text-amber-400 hover:bg-amber-900/20";
+                                    } else {
+                                        bgColor = "bg-red-950/20 border-red-500/20 text-red-400 hover:bg-red-900/20";
+                                    }
+                                }
+                                
+                                if (isToday) {
+                                    bgColor += " ring-1 ring-[#ff4655] shadow-md shadow-red-500/5";
+                                }
+
+                                calendarHtml += `
+                                    <div onclick="openCalendarOverride('${teamId}', '${mData.ign}', '${day.formatted}', ${rawKills}, ${rawTarget})" 
+                                         class="flex flex-col items-center p-1.5 rounded-xl border text-center transition cursor-pointer select-none group ${bgColor}"
+                                         title="Click to override logs for ${day.formatted}">
+                                        <span class="text-[8px] font-bold uppercase tracking-tighter group-hover:text-white transition">${day.label}</span>
+                                        <div class="text-[10px] font-black opacity-30">${day.dayNum}</div>
+                                        <div class="text-xs font-mono font-black mt-1 group-hover:scale-110 transition">${killsDisplay}</div>
+                                    </div>
+                                `;
+                            });
+
+                            const card = document.createElement('div');
+                            card.className = "physical-id-card rounded-2xl p-5 flex flex-col justify-between transition hover:scale-[1.01]";
+                            card.innerHTML = `
+                                <div>
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex items-center space-x-3">
+                                            <div class="w-10 h-10 bg-gray-900 border border-gray-800 rounded-xl flex items-center justify-center text-gray-500 text-lg">
+                                                <i class="fa-solid fa-id-badge text-[#ff4655]"></i>
+                                            </div>
+                                            <div>
+                                                <div class="flex items-center space-x-2">
+                                                    <span class="text-[8px] font-bold tracking-widest text-gray-500 block">SQUAD OPERATOR PERMIT</span>
+                                                    <span class="text-[9px] bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded-md font-mono font-bold border border-emerald-500/25">
+                                                        Active: ${activeDaysCount}d
+                                                    </span>
+                                                </div>
+                                                <h4 class="text-base font-black text-white tracking-wide uppercase leading-tight mt-0.5">${mData.ign}</h4>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center space-x-1">
+                                            <button onclick="loadOperatorToForm('${teamId}', '${mData.ign}', ${todayData.kills}, ${todayData.target}, ${mData.ffaSniperKills || 0}, ${mData.ffaRifleKills || 0})" 
+                                                class="text-gray-500 hover:text-yellow-400 transition text-xs p-1" title="Edit Permit Metrics">
+                                                <i class="fa-solid fa-user-gear"></i>
+                                            </button>
+                                            <button onclick="purgeMemberRecord('${teamId}', '${mDoc.id}')" class="text-gray-600 hover:text-red-400 transition text-xs p-1" title="Purge Record">
+                                                <i class="fa-regular fa-trash-can"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-2 mb-4 text-center">
+                                        <div class="bg-gray-900/80 p-2 rounded-xl border border-gray-800/60">
+                                            <span class="text-[8px] font-bold text-gray-500 uppercase tracking-wider block"><i class="fa-solid fa-crosshairs cf-text-orange mr-1"></i>Sniper High</span>
+                                            <span class="text-sm font-mono font-black text-white">${mData.ffaSniperKills || 0}</span>
+                                        </div>
+                                        <div class="bg-gray-900/80 p-2 rounded-xl border border-gray-800/60">
+                                            <span class="text-[8px] font-bold text-gray-500 uppercase tracking-wider block"><i class="fa-solid fa-person-rifle text-yellow-500 mr-1"></i>Rifle High</span>
+                                            <span class="text-sm font-mono font-black text-white">${mData.ffaRifleKills || 0}</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="bg-gray-900/90 rounded-xl p-3 border border-gray-800/80 mb-5">
+                                        <div class="flex justify-between text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">
+                                            <span>Today's Quota Progress</span>
+                                            <span class="font-mono ${pct >= 100 ? 'text-emerald-400' : 'cf-text-orange'}">${todayData.kills} / ${todayData.target} (${pct}%)</span>
+                                        </div>
+                                        <div class="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
+                                            <div class="h-full transition-all duration-300 ${pct >= 100 ? 'bg-emerald-400' : 'cf-bg-orange'}" style="width: ${pct}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="text-[9px] font-black tracking-wider text-gray-400 uppercase mb-2 flex justify-between items-center">
+                                        <span>7-DAY INTERACTIVE TIMELINE</span>
+                                        <span class="text-[8px] text-gray-500 font-normal lowercase italic">click block to alter data</span>
+                                    </div>
+                                    <div class="grid grid-cols-7 gap-1">
+                                        ${calendarHtml}
+                                    </div>
+                                    <div class="id-barcode mt-4"></div>
+                                </div>
+                            `;
+                            gridContainer.appendChild(card);
+                        });
+                    });
+                });
+
+                if(savedSelectedValue) dropdownSelect.value = savedSelectedValue;
+            });
+        }
+    </script>
+</body>
+</html>
